@@ -1,0 +1,42 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml', 'yolo26n-pose.pt']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Export and verify model
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install ultralytics==8.4.193 onnx onnxruntime onnxslim
+          yolo export model=yolo26n-pose.pt format=onnx imgsz=640 simplify=False opset=17
+          python -c "import onnxruntime as ort,numpy as np; s=ort.InferenceSession('yolo26n-pose.onnx'); r=s.run(None,{s.get_inputs()[0].name:np.zeros((1,3,640,640),np.float32)})[0]; print(r.shape); assert r.ndim==3 and r.shape[-1]==57"
+          mkdir -p android/app/src/main/assets
+          mv yolo26n-pose.onnx android/app/src/main/assets/pose.onnx
+          cp LICENSE THIRD_PARTY.md android/app/src/main/assets/
+      - name: Build APK
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          gradle -p android :app:assembleDebug
+          cp android/app/build/outputs/apk/debug/app-debug.apk SOS-Watch-Android-arm64-preview.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify SOS-Watch-Android-arm64-preview.apk
+      - name: Publish preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "android-${GITHUB_SHA:0:7}" SOS-Watch-Android-arm64-preview.apk --target "$GITHUB_SHA" --prerelease --title "SOS Watch Android Preview" --notes "Android 8+ ARM64. Install APK and allow camera access. Debug-signed preview; camera performance needs physical-device testing."

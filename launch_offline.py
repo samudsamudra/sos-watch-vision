@@ -17,7 +17,10 @@ if __name__ == "__main__":
         print("Bundled model loaded and inference passed.")
     else:
         try:
-            main()
+            exit_code = main()
+            if exit_code and getattr(sys, "frozen", False):
+                input("Tekan Enter untuk menutup.")
+            raise SystemExit(exit_code)
         except Exception as error:
             print(f"SOS Watch gagal dijalankan: {error}", file=sys.stderr)
             if getattr(sys, "frozen", False):

@@ -1,12 +1,12 @@
-name: Windows portable
+name: Windows portable licensed demo
 on:
   push:
-    branches: [main]
+    branches: [feat/monetisasi]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: windows-portable
+  group: windows-portable-licensed-demo
   cancel-in-progress: true
 jobs:
   windows:
@@ -30,21 +30,22 @@ jobs:
           python -m PyInstaller --noconfirm --onedir --name SOS-Watch --collect-data ultralytics --copy-metadata ultralytics --hidden-import lap --add-binary "$visionExtension;torchvision" --add-data "yolo26n-pose.pt;." launch_offline.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item README.md,LICENSE,THIRD_PARTY.md dist/SOS-Watch/
-          Compress-Archive -Path dist/SOS-Watch -DestinationPath SOS-Watch-Windows-x64.zip
+          Copy-Item docs -Destination dist/SOS-Watch/ -Recurse
+          Compress-Archive -Path dist/SOS-Watch -DestinationPath SOS-Watch-Windows-x64-Licensed-Demo.zip
       - name: Verify portable executable
         run: |
-          Expand-Archive SOS-Watch-Windows-x64.zip -DestinationPath verified
+          Expand-Archive SOS-Watch-Windows-x64-Licensed-Demo.zip -DestinationPath verified
           & .\verified\SOS-Watch\SOS-Watch.exe --smoke-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Publish verified ZIP
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "windows-$($env:GITHUB_SHA.Substring(0,7))"
+          $tag = "windows-license-demo-$($env:GITHUB_SHA.Substring(0,7))"
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag SOS-Watch-Windows-x64.zip --clobber
+            gh release upload $tag SOS-Watch-Windows-x64-Licensed-Demo.zip --clobber
           } else {
-            gh release create $tag SOS-Watch-Windows-x64.zip --target $env:GITHUB_SHA --title "SOS Watch Portable Windows ($tag)" --notes "Windows x64 CPU preview. Extract the ZIP and run SOS-Watch.exe. Keep the _internal folder beside the executable."
+            gh release create $tag SOS-Watch-Windows-x64-Licensed-Demo.zip --target $env:GITHUB_SHA --prerelease --latest=false --title "SOS Watch Windows Licensed Demo" --notes "Windows x64 CPU. Extract the entire ZIP, run SOS-Watch.exe, and enter the course demo license key."
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

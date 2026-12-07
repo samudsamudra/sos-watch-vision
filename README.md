@@ -17,6 +17,13 @@ Alert cooldown (60 seconds) suppresses duplicate alert events only.
 It does not stop inference or candidate highlighting.
 
 ## Run
+This branch is the course license demo. At launch, enter
+`htskelompok2josjis` in the console. The key is required each time.
+An incorrect or cancelled entry stops startup before AI and camera.
+This shared public key demonstrates activation, without payment processing.
+
+See [technical presentation notes](docs/presentasi-teknis.md).
+
 Windows x64 users can download `SOS-Watch-Windows-x64.zip` from
 [GitHub Releases](https://github.com/samudsamudra/hts-offline-/releases).
 Extract the entire ZIP and double-click `SOS-Watch.exe`. Keep the

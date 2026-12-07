@@ -1,6 +1,5 @@
 import time
-import cv2
-import torch
+from license_gate import require_license
 
 from config.settings import (
     CAMERA_INDEX, CAMERA_RESOLUTIONS, CAMERA_FPS_TARGET,
@@ -12,13 +11,18 @@ from config.settings import (
     SOS_CONFIRMATION_WINDOW_SECONDS, SOS_ALERT_COOLDOWN_SECONDS,
     SOS_STATE_TIMEOUT_SECONDS,
 )
-from camera.camera_manager import CameraManager
-from detection.person_tracker import PersonTracker
-from recognition.arm_wave import ArmWaveRecognizer
-from interface.dashboard import Dashboard
 
 
 def main():
+    if not require_license():
+        return 1
+
+    import torch
+    from camera.camera_manager import CameraManager
+    from detection.person_tracker import PersonTracker
+    from recognition.arm_wave import ArmWaveRecognizer
+    from interface.dashboard import Dashboard
+
     if DEVICE == 0 and not torch.cuda.is_available():
         raise RuntimeError(
             "CUDA tidak tersedia. Periksa instalasi PyTorch CUDA "
@@ -109,4 +113,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

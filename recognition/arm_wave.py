@@ -15,7 +15,7 @@ class ArmWaveRecognizer(HandSignRecognizer):
                 continue
             gestures = []
             raised = False
-            for shoulder, elbow, wrist in ((11, 13, 15), (12, 14, 16)):
+            for shoulder, elbow, wrist in ((5, 7, 9), (6, 8, 10)):
                 state = self.states[(track_id, wrist)]
                 previous = state.get("sample_time")
                 state["last_seen"] = now

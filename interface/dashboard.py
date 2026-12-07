@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 
 
-ARM_CONNECTIONS = [(11, 12), (11, 13), (13, 15), (12, 14), (14, 16)]
+ARM_CONNECTIONS = [(5, 6), (5, 7), (7, 9), (6, 8), (8, 10)]
 
 
 def get_screen_resolution():

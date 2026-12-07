@@ -1,5 +1,6 @@
 import time
 from ultralytics import YOLO
+from detection.body_evidence import has_body_evidence
 
 
 class PersonTracker:
@@ -39,6 +40,9 @@ class PersonTracker:
             poses = result.keypoints.data.cpu().tolist() if result.keypoints is not None else []
             for index, box in enumerate(result.boxes):
                 coords = box.xyxy[0].detach().cpu().tolist()
+                points = poses[index] if index < len(poses) else []
+                if not has_body_evidence(coords, points):
+                    continue
                 confidence = float(box.conf[0].detach().cpu().item())
 
                 track_id = None
@@ -49,7 +53,7 @@ class PersonTracker:
                     "xyxy": tuple(int(value) for value in coords),
                     "confidence": confidence,
                     "track_id": track_id,
-                    "keypoints": poses[index] if index < len(poses) else [],
+                    "keypoints": points,
                 })
 
         speed = {}

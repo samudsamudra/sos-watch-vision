@@ -17,6 +17,13 @@ Alert cooldown (60 seconds) suppresses duplicate alert events only.
 It does not stop inference or candidate highlighting.
 
 ## Run
+Windows x64 users can download `SOS-Watch-Windows-x64.zip` from
+[GitHub Releases](https://github.com/samudsamudra/hts-offline-/releases).
+Extract the entire ZIP and double-click `SOS-Watch.exe`. Keep the
+`_internal` folder beside it. The portable build includes the CPU runtime
+and pose model. Allow camera access in Windows if prompted.
+
+### Running from source
 Activate your Python environment, install `requirements-ai.txt`, and run:
 `python main.py`
 

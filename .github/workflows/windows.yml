@@ -23,12 +23,16 @@ jobs:
           python -m pip install -r requirements-ai.txt pyinstaller
       - name: Package
         run: |
-          python -m PyInstaller --noconfirm --onedir --name SOS-Watch --collect-data ultralytics --copy-metadata ultralytics --hidden-import lap --add-data "yolo26n-pose.pt;." launch_offline.py
+          $visionExtension = python -c "from pathlib import Path; import torchvision; print(Path(torchvision.__file__).with_name('_C.pyd'))"
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $visionExtension)) { throw "TorchVision native extension missing" }
+          python -m PyInstaller --noconfirm --onedir --name SOS-Watch --collect-data ultralytics --copy-metadata ultralytics --hidden-import lap --add-binary "$visionExtension;torchvision" --add-data "yolo26n-pose.pt;." launch_offline.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item README.md,LICENSE,THIRD_PARTY.md dist/SOS-Watch/
           Compress-Archive -Path dist/SOS-Watch -DestinationPath SOS-Watch-Windows-x64.zip
       - name: Verify portable executable
         run: |
-          & .\dist\SOS-Watch\SOS-Watch.exe --smoke-test
+          Expand-Archive SOS-Watch-Windows-x64.zip -DestinationPath verified
+          & .\verified\SOS-Watch\SOS-Watch.exe --smoke-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Publish verified ZIP
         env:

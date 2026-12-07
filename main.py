@@ -1,3 +1,4 @@
+import argparse
 import time
 import cv2
 import torch
@@ -15,10 +16,14 @@ from config.settings import (
 from camera.camera_manager import CameraManager
 from detection.person_tracker import PersonTracker
 from recognition.arm_wave import ArmWaveRecognizer
+from recognition.hts import HTSRecognizer
 from interface.dashboard import Dashboard
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--hand-pose", metavar="WEIGHTS", help="Mode HTS dengan bobot YOLO tangan 21 titik")
+    args = parser.parse_args()
     if DEVICE == 0 and not torch.cuda.is_available():
         raise RuntimeError(
             "CUDA tidak tersedia. Periksa instalasi PyTorch CUDA "
@@ -44,7 +49,13 @@ def main():
         confidence=CONFIDENCE,
         tracker_config=TRACKER_CONFIG,
     )
-    gesture_recognizer = ArmWaveRecognizer(
+    hand_detector = None
+    if args.hand_pose:
+        from detection.yolo_hand_pose import YoloHandPose
+
+        hand_detector = YoloHandPose(args.hand_pose, DEVICE)
+    recognizer_type = HTSRecognizer if hand_detector else ArmWaveRecognizer
+    gesture_recognizer = recognizer_type(
         observation_cycles=SOS_OBSERVATION_CYCLES,
         candidate_cycles=SOS_CANDIDATE_CYCLES,
         confirmed_cycles=SOS_CONFIRMED_CYCLES,
@@ -70,7 +81,8 @@ def main():
         print(f"[CAMERA] Actual resolution: {camera.width}x{camera.height}")
         print(f"[CAMERA] Backend: {camera.backend}")
         print("[INFO] YOLO Pose + ByteTrack + Multi-Level SOS Verification aktif.")
-        print("[INFO] Angkat lengan di atas bahu dan lambaikan. Tekan Q atau ESC untuk keluar.")
+        instruction = "Hadapkan empat jari ke kamera, kepalkan, lalu buka lagi." if hand_detector else "Angkat lengan di atas bahu dan lambaikan."
+        print(f"[INFO] {instruction} Tekan Q atau ESC untuk keluar.")
 
         while True:
             ok, frame = camera.read()
@@ -79,7 +91,13 @@ def main():
                 break
 
             person_result = tracker.process(frame)
-            gestures = gesture_recognizer.update(person_result['people'])
+            people = person_result["people"]
+            gestures = gesture_recognizer.update(hand_detector.process(frame, people) if hand_detector else people)
+            if hand_detector:
+                per_person = {}
+                for gesture in sorted(gestures, key=lambda item: (item["level"], item["new_alert"])):
+                    per_person[gesture["person_id"]] = gesture
+                gestures = list(per_person.values())
 
             fps_frames += 1
             now = time.perf_counter()

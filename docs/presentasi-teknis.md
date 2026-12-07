@@ -39,3 +39,37 @@ Kamera → OpenCV → YOLO26n Body Pose → ByteTrack → validasi tubuh → pen
 - Kunci tetap lokal hanya mendemonstrasikan alur aktivasi untuk mata kuliah. Kunci bersama di kode publik dapat diketahui dan tidak membuktikan pembelian.
 - Rancangan produksi memakai transaksi terverifikasi dan lisensi unik yang ditandatangani server. Aplikasi bisa memverifikasi tanda tangan secara offline dengan public key.
 - Build portable belum memakai tanda tangan penerbit tepercaya. Smart App Control dapat memblokirnya di perangkat tertentu.
+
+**Demo slide** — Ekstrak ZIP Windows, buka `SOS-Watch.exe`, lalu coba
+kunci salah untuk menunjukkan startup dihentikan. Buka ulang dan masukkan
+kunci demo dari README untuk melanjutkan ke kamera.
+
+## 6. Pembelajaran dari UAV Unhan
+
+**Pesan slide** — Pembelajaran dari UAV Unhan memberi konteks bagi tim
+untuk merancang input video udara dan alur verifikasi oleh operator.
+
+- Jalur usulan: kamera UAV → controller/receiver → HDMI OUT → capture card USB → laptop → SOS Watch.
+- Pisahkan uji gambar dari uji AI. Gunakan `--preview-only` untuk memeriksa feed sebelum menjalankan YOLO.
+- Bandingkan keterbacaan titik tubuh dan waktu respons pada sudut kamera berbeda, saat kamera diam, dan saat kamera bergerak.
+- Status: proyek drone sudah terpisah. Kompatibilitas perangkat dan performa saat terbang belum diuji.
+
+## 7. Roadmap night vision
+
+**Pesan slide** — Pengembangan berikutnya menguji seberapa baik sinyal
+SOS masih terbaca saat cahaya rendah.
+
+1. Catat baseline kamera biasa pada kondisi terang, remang, dan gelap.
+2. Uji input kamera low-light atau inframerah. Jika mengevaluasi kamera termal, jadikan skenario uji tersendiri karena citranya berbeda.
+3. Bandingkan recall gestur, kandidat palsu per jam, dan waktu menuju L2 pada klip berlabel. Evaluasi ulang model bila titik tubuh sering hilang pada citra malam.
+
+**Status** — Night vision masih rencana pengembangan.
+
+## 8. Keselarasan dengan SDGs
+
+- **[SDG 9 — Industri, Inovasi, dan Infrastruktur](https://sdgs.un.org/goals/goal9).** Tim belajar merancang prototipe visi komputer yang berjalan lokal dan bisa menerima sumber kamera berbeda. Kontribusi teknis yang dapat ditunjukkan adalah prototipe, dokumentasi, dan metode pengujian yang bisa diulang.
+- **[SDG 11 — Kota dan Permukiman Berkelanjutan](https://sdgs.un.org/goals/goal11).** Sebagai arah kontribusi, SOS Watch bisa diteliti sebagai alat bantu operator menemukan sinyal visual dalam latihan respons insiden. Ukur apakah waktu operator menemukan sinyal berkurang dan berapa banyak kandidat palsu yang perlu diperiksa.
+
+**Narasi penutup** — Kami belajar menyesuaikan teknologi dengan kondisi
+lapangan dan kebutuhan operator. Kaitan SDGs menjadi arah evaluasi
+prototipe. Dampak pada operasi penyelamatan belum diukur.

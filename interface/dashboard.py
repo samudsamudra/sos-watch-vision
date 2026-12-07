@@ -74,10 +74,11 @@ class Dashboard:
             gesture = gesture_by_person.get(track_id)
             candidate = bool(gesture and gesture["candidate"])
             confirmed = bool(gesture and gesture["confirmed"])
-            color = (0, 0, 255) if candidate else (0, 255, 0)
+            observed = bool(gesture and gesture["level"] == 1)
+            color = (0, 0, 255) if candidate else (0, 210, 255) if observed else (0, 255, 0)
             thickness = 4 if confirmed else (3 if candidate else 2)
             label = f"ID {track_id} | PERSON {confidence:.2f}" if track_id is not None else f"PERSON {confidence:.2f}"
-            if candidate:
+            if candidate or observed:
                 label += f" | {gesture['level_name']}"
             cv2.rectangle(output, (x1, y1), (x2, y2), color, thickness)
             cv2.putText(

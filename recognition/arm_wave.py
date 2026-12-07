@@ -14,6 +14,7 @@ class ArmWaveRecognizer(HandSignRecognizer):
             if track_id is None or len(points) < 17:
                 continue
             gestures = []
+            raised = False
             for shoulder, elbow, wrist in ((11, 13, 15), (12, 14, 16)):
                 state = self.states[(track_id, wrist)]
                 previous = state.get("sample_time")
@@ -27,6 +28,7 @@ class ArmWaveRecognizer(HandSignRecognizer):
                 if length <= 0 or wrist_point[1] >= shoulder_point[1] - .05 * length:
                     state.pop("anchor", None)
                     continue
+                raised = True
                 position = (wrist_point[0] - shoulder_point[0]) / length
                 if "anchor" not in state or previous is None or now - previous > .6 or now - state["turn_time"] > 1.5:
                     state.update(anchor=position, direction=0, turns=0, turn_time=now)
@@ -45,14 +47,14 @@ class ArmWaveRecognizer(HandSignRecognizer):
                 self._expire_cycles(state, now)
                 self._update_level(state, now)
                 gestures.append(state)
-            if gestures:
+            if raised:
                 best = max(gestures, key=lambda state: state["level"])
-                level = best["level"]
+                level = max(1, best["level"])
                 new_alert = level == 4 and now - best.get("last_wave_alert", -math.inf) >= self.alert_cooldown_seconds
                 if new_alert:
                     for state in gestures:
                         state["last_wave_alert"] = now
-                output.append(dict(person_id=track_id, level=level, level_name=self.level_name(level),
+                output.append(dict(person_id=track_id, level=level, level_name="LENGAN TERANGKAT" if level == 1 else self.level_name(level),
                                    cycles=len(best["cycle_times"]), candidate=level >= 2,
                                    confirmed=level >= 3, new_alert=new_alert))
         for key, state in list(self.states.items()):

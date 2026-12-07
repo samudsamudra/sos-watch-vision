@@ -1,0 +1,44 @@
+name: Windows portable
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: windows-portable
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install CPU runtime
+        run: |
+          python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements-ai.txt pyinstaller
+      - name: Package
+        run: |
+          python -m PyInstaller --noconfirm --onedir --name SOS-Watch --collect-data ultralytics --copy-metadata ultralytics --hidden-import lap --add-data "yolo26n-pose.pt;." launch_offline.py
+          Copy-Item README.md,LICENSE,THIRD_PARTY.md dist/SOS-Watch/
+          Compress-Archive -Path dist/SOS-Watch -DestinationPath SOS-Watch-Windows-x64.zip
+      - name: Verify portable executable
+        run: |
+          & .\dist\SOS-Watch\SOS-Watch.exe --smoke-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publish verified ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "windows-$($env:GITHUB_SHA.Substring(0,7))"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag SOS-Watch-Windows-x64.zip --clobber
+          } else {
+            gh release create $tag SOS-Watch-Windows-x64.zip --target $env:GITHUB_SHA --title "SOS Watch Portable Windows ($tag)" --notes "Windows x64 CPU preview. Extract the ZIP and run SOS-Watch.exe. Keep the _internal folder beside the executable."
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

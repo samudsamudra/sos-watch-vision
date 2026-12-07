@@ -23,8 +23,10 @@ jobs:
           python -m pip install -r requirements-ai.txt pyinstaller
       - name: Package
         run: |
-          $visionExtension = python -c "from pathlib import Path; import torchvision; print(Path(torchvision.__file__).with_name('_C.pyd'))"
-          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $visionExtension)) { throw "TorchVision native extension missing" }
+          $visionDirectory = python -c "from pathlib import Path; import torchvision; assert torchvision.extension._has_ops(); print(Path(torchvision.__file__).parent)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $visionExtension = Get-ChildItem -LiteralPath $visionDirectory -Filter '_C*.pyd' | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $visionExtension) { throw "TorchVision native extension missing" }
           python -m PyInstaller --noconfirm --onedir --name SOS-Watch --collect-data ultralytics --copy-metadata ultralytics --hidden-import lap --add-binary "$visionExtension;torchvision" --add-data "yolo26n-pose.pt;." launch_offline.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item README.md,LICENSE,THIRD_PARTY.md dist/SOS-Watch/

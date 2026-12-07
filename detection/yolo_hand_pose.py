@@ -8,7 +8,8 @@ class YoloHandPose:
         if not Path(weights).is_file():
             raise FileNotFoundError(f"Bobot YOLO Hand Pose tidak ditemukan: {weights}. Lihat README bagian HTS.")
         self.model = YOLO(weights, task="pose")
-        if tuple(self.model.model.yaml.get("kpt_shape", ())) != (21, 3):
+        self.exported = Path(weights).suffix.lower() == ".onnx"
+        if not self.exported and tuple(self.model.model.yaml.get("kpt_shape", ())) != (21, 3):
             raise ValueError("HTS memerlukan bobot YOLO Pose dengan 21 titik tangan.")
         self.device = device
 
@@ -35,7 +36,11 @@ class YoloHandPose:
         if not crops:
             return []
         hands = []
-        results = self.model.predict(crops, device=self.device, imgsz=320, conf=.35, verbose=False)
+        options = dict(device="cpu" if self.exported else self.device, conf=.35, verbose=False)
+        if self.exported:
+            results = (self.model.predict(crop, imgsz=640, **options)[0] for crop in crops)
+        else:
+            results = self.model.predict(crops, imgsz=320, **options)
         for result, (person_id, side, wrist_x, wrist_y, radius) in zip(results, targets):
             if result.keypoints is None:
                 continue

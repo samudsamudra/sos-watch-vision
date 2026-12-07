@@ -32,14 +32,23 @@ the tracked person's wrists. Show four fingers (index through little finger),
 close them into a fist, then reopen to complete one cycle. The thumb is
 ignored. Low-confidence poses do not advance the sequence.
 
-Train the hand checkpoint and launch HTS from the repository root:
+To try the community YOLO26s Hand Pose baseline from the repository root:
+
+```powershell
+python -m pip install -r requirements-ai.txt
+.\Get-HtsModel.ps1
+python main.py --hand-pose
+```
+
+The downloader pins the [upstream ONNX model](https://huggingface.co/poptoz/yolo26-hand-pose-face-detection)
+and checks SHA-256. The model runs locally on CPU. For your own checkpoint:
 
 ```powershell
 yolo pose train model=yolo26n-pose.pt data=hand-keypoints.yaml imgsz=640 epochs=100 project=runs/hts name=hand-pose
 python main.py --hand-pose runs/hts/hand-pose/weights/best.pt
 ```
 
-No hand checkpoint ships with this branch. Test with real open/fist video
+Test with real open/fist video
 at the intended camera distance before using the alert. Running
 `python main.py` without arguments starts the existing arm-wave mode.
 Activate your Python environment, install `requirements-ai.txt`, and run:

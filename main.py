@@ -22,7 +22,8 @@ from interface.dashboard import Dashboard
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--hand-pose", metavar="WEIGHTS", help="Mode HTS dengan bobot YOLO tangan 21 titik")
+    parser.add_argument("--hand-pose", nargs="?", const="hts-hand-pose.onnx", metavar="WEIGHTS",
+                        help="Mode HTS dengan bobot YOLO tangan 21 titik")
     args = parser.parse_args()
     if DEVICE == 0 and not torch.cuda.is_available():
         raise RuntimeError(

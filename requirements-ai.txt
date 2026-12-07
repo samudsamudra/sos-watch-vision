@@ -1,3 +1,4 @@
 ultralytics==8.4.193
 opencv-python==5.0.0.93
 lap>=0.5.12,<1
+onnxruntime>=1.20,<2

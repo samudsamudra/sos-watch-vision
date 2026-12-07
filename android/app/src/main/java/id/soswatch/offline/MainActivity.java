@@ -118,13 +118,12 @@ public final class MainActivity extends ComponentActivity {
             source.recycle();
             try (var tensor = OnnxTensor.createTensor(environment, FloatBuffer.wrap(channels), new long[]{1,3,SIZE,SIZE});
                  var results = model.run(Collections.singletonMap(model.getInputNames().iterator().next(), tensor))) {
-                float[][] rows = ((float[][][]) results.get(0).getValue())[0];
+                List<float[]> rows = decode(((float[][][]) results.get(0).getValue())[0]);
                 List<Person> detections = new ArrayList<>();
                 long now = SystemClock.elapsedRealtime();
                 tracks.removeIf(track -> now - track.seen > 800);
                 Set<Person> available = new HashSet<>(tracks);
                 for (float[] row : rows) {
-                    if (row.length != 57 || row[4] < .35f || row[5] != 0) continue;
                     RectF box = new RectF(row[0], row[1], row[2], row[3]);
                     if (!hasBody(box, row)) continue;
                     RectF normalized = new RectF((box.left-padX)/width,(box.top-padY)/height,
@@ -161,6 +160,34 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private static int joint(int index) { return 6 + 3 * index; }
+
+    private static List<float[]> decode(float[][] output) {
+        List<float[]> candidates = new ArrayList<>();
+        for (int index = 0; index < output[4].length; index++) {
+            if (output[4][index] < .35f) continue;
+            float centerX = output[0][index], centerY = output[1][index];
+            float halfWidth = output[2][index]/2, halfHeight = output[3][index]/2;
+            float[] row = new float[57];
+            row[0] = centerX-halfWidth;
+            row[1] = centerY-halfHeight;
+            row[2] = centerX+halfWidth;
+            row[3] = centerY+halfHeight;
+            row[4] = output[4][index];
+            for (int channel = 5; channel < 56; channel++) row[channel+1] = output[channel][index];
+            candidates.add(row);
+        }
+        candidates.sort((first, second) -> Float.compare(second[4], first[4]));
+        List<float[]> kept = new ArrayList<>();
+        List<RectF> boxes = new ArrayList<>();
+        for (float[] row : candidates) {
+            RectF box = new RectF(row[0], row[1], row[2], row[3]);
+            if (!hasBody(box,row) || boxes.stream().anyMatch(previous -> overlap(previous,box) > .55f)) continue;
+            kept.add(row);
+            boxes.add(box);
+            if (kept.size() == 30) break;
+        }
+        return kept;
+    }
 
     private static boolean visible(RectF box, float[] row, int index) {
         int offset = joint(index);

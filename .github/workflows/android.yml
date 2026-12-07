@@ -26,7 +26,7 @@ jobs:
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install ultralytics==8.4.193 onnx onnxruntime onnxslim
           yolo export model=yolo26n-pose.pt format=onnx imgsz=640 simplify=False opset=17
-          python -c "import onnxruntime as ort,numpy as np; s=ort.InferenceSession('yolo26n-pose.onnx'); r=s.run(None,{s.get_inputs()[0].name:np.zeros((1,3,640,640),np.float32)})[0]; print(r.shape); assert r.ndim==3 and r.shape[-1]==57"
+          python -c "import onnxruntime as ort,numpy as np; s=ort.InferenceSession('yolo26n-pose.onnx'); r=s.run(None,{s.get_inputs()[0].name:np.zeros((1,3,640,640),np.float32)})[0]; print(r.shape); assert r.shape==(1,56,8400) and np.isfinite(r).all()"
           mkdir -p android/app/src/main/assets
           mv yolo26n-pose.onnx android/app/src/main/assets/pose.onnx
           cp LICENSE THIRD_PARTY.md android/app/src/main/assets/

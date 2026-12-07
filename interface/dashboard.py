@@ -59,7 +59,7 @@ class Dashboard:
                 cv2.WINDOW_FULLSCREEN,
             )
 
-    def render(self, frame, result, camera_resolution, fps=0.0, gestures=None):
+    def render(self, frame, result, camera_resolution, fps=0.0, gestures=None, hands=(), hand_ms=None):
         output = frame.copy()
         gestures = gestures or []
 
@@ -94,6 +94,18 @@ class Dashboard:
                         second = tuple(map(int, points[end][:2]))
                         cv2.line(output, first, second, color, 2, cv2.LINE_AA)
 
+        for hand in hands:
+            points = hand["screen_landmarks"]
+            for base in (1, 5, 9, 13, 17):
+                chain = (0, base, base+1, base+2, base+3)
+                for start, end in zip(chain, chain[1:]):
+                    if min(points[start][2], points[end][2]) >= .45:
+                        cv2.line(output, tuple(map(int, points[start][:2])),
+                                 tuple(map(int, points[end][:2])), (255, 220, 80), 2, cv2.LINE_AA)
+            for x, y, confidence in points:
+                if confidence >= .45:
+                    cv2.circle(output, (int(x), int(y)), 3, (255, 255, 255), -1, cv2.LINE_AA)
+
         for gesture_index, gesture in enumerate(gestures):
             who = f"PERSON {gesture['person_id']}" if gesture.get("person_id") is not None else "UNASSIGNED"
             status_text = f"{who}: L{gesture['level']} {gesture['level_name']} | CYCLES {gesture['cycles']}/5"
@@ -115,7 +127,7 @@ class Dashboard:
             (f"FPS: {fps:.1f}", 40, (255, 255, 255)),
             (f"YOLO INFERENCE: {result['inference_ms']:.1f} ms", 78, (255, 255, 255)),
             (f"PEOPLE: {result['count']}", 116, (0, 255, 0)),
-            ("POSE: YOLO", 154, (255, 180, 0)),
+            (f"HTS: {len(hands)} HAND | {hand_ms:.0f} ms" if hand_ms is not None else "POSE: YOLO", 154, (255, 180, 0)),
             (f"CAMERA: {width}x{height}", 192, (255, 255, 255)),
             (f"GESTURE ENGINE: MULTI-LEVEL", 226, (0, 220, 255)),
         ]

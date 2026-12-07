@@ -41,7 +41,12 @@ python main.py --hand-pose
 ```
 
 The downloader pins the [upstream ONNX model](https://huggingface.co/poptoz/yolo26-hand-pose-face-detection)
-and checks SHA-256. The model runs locally on CPU. For your own checkpoint:
+and checks SHA-256. The model runs locally on CPU. HTS samples one wrist
+at a time, preferring a raised hand, and draws visible finger joints on
+the preview. The HTS line shows the detected hand count and processing
+time for the latest sample.
+
+For your own checkpoint:
 
 ```powershell
 yolo pose train model=yolo26n-pose.pt data=hand-keypoints.yaml imgsz=640 epochs=100 project=runs/hts name=hand-pose

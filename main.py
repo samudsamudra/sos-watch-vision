@@ -75,6 +75,7 @@ def main():
     fps = 0.0
     fps_frames = 0
     fps_window_start = time.perf_counter()
+    hands, gestures = [], []
 
     try:
         camera.open()
@@ -93,12 +94,15 @@ def main():
 
             person_result = tracker.process(frame)
             people = person_result["people"]
-            gestures = gesture_recognizer.update(hand_detector.process(frame, people) if hand_detector else people)
             if hand_detector:
-                per_person = {}
-                for gesture in sorted(gestures, key=lambda item: (item["level"], item["new_alert"])):
-                    per_person[gesture["person_id"]] = gesture
-                gestures = list(per_person.values())
+                sample = hand_detector.process(frame, people)
+                if sample is not None:
+                    hands = sample
+                    gestures = gesture_recognizer.update(hands)
+                else:
+                    gestures = [dict(gesture, new_alert=False) for gesture in gestures]
+            else:
+                gestures = gesture_recognizer.update(people)
 
             fps_frames += 1
             now = time.perf_counter()
@@ -114,6 +118,8 @@ def main():
                 camera_resolution=(camera.width, camera.height),
                 fps=fps,
                 gestures=gestures,
+                hands=hands,
+                hand_ms=hand_detector.inference_ms if hand_detector else None,
             )
             dashboard.show(display_frame)
 

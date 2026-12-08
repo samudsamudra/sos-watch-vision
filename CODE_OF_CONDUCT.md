@@ -1,5 +1,7 @@
 # Code of Conduct
 
+[Bahasa Indonesia](docs/id/CODE_OF_CONDUCT.md)
+
 Treat contributors and users with respect. Give specific, constructive
 feedback and make room for people with different backgrounds and levels of
 experience. These expectations apply to repository discussions, issues and

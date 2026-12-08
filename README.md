@@ -1,5 +1,7 @@
 # SOS Watch - Phase 4: YOLO Pose
 
+[Panduan komunitas dalam bahasa Indonesia](docs/id/README.md)
+
 ## Levels (experimental defaults)
 - L0 NORMAL: no completed open-close cycle
 - L1 OBSERVATION: 1 cycle within 6 seconds

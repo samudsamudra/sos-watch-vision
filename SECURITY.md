@@ -1,5 +1,7 @@
 # Security Policy
 
+[Bahasa Indonesia](docs/id/SECURITY.md)
+
 Report vulnerabilities in the current Windows and Android builds or the
 default branch. Older preview builds may need to be replaced by an updated
 release rather than patched individually.

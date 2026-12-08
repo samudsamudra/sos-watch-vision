@@ -1,5 +1,7 @@
 # Contributing to SOS Watch
 
+[Bahasa Indonesia](docs/id/CONTRIBUTING.md)
+
 Bug fixes, documentation, and reproducible evaluations are welcome.
 For larger changes, open an issue to agree on scope before implementation.
 Report security issues privately as described in [SECURITY.md](SECURITY.md).

@@ -63,6 +63,7 @@ def main():
     fps = 0.0
     fps_frames = 0
     fps_window_start = time.perf_counter()
+    pending_alerts = {}
 
     try:
         camera.open()
@@ -80,6 +81,11 @@ def main():
 
             person_result = tracker.process(frame)
             gestures = gesture_recognizer.update(person_result['people'])
+            for gesture in gestures:
+                if gesture["new_alert"]:
+                    pending_alerts[gesture["person_id"]] = time.strftime("%H:%M:%S")
+            sample = frame[::16, ::16]
+            dark = float(sample.mean(axis=(0, 1)) @ [.0722, .7152, .2126]) < 45
 
             fps_frames += 1
             now = time.perf_counter()
@@ -95,10 +101,14 @@ def main():
                 camera_resolution=(camera.width, camera.height),
                 fps=fps,
                 gestures=gestures,
+                pending_alerts=pending_alerts,
+                dark=dark,
             )
             dashboard.show(display_frame)
 
             key = dashboard.read_key()
+            if key in (ord("a"), ord("A")):
+                pending_alerts.clear()
             if key in (ord("q"), ord("Q"), 27):
                 break
 

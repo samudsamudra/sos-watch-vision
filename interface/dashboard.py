@@ -1,4 +1,5 @@
 import ctypes
+import time
 import cv2
 import numpy as np
 
@@ -49,6 +50,7 @@ class Dashboard:
     def __init__(self, window_name="SOS WATCH", fullscreen=True):
         self.window_name = window_name
         self.fullscreen = fullscreen
+        self.arm_segments = {}
         self.screen_width, self.screen_height = get_screen_resolution()
 
     def open(self):
@@ -59,9 +61,12 @@ class Dashboard:
                 cv2.WINDOW_FULLSCREEN,
             )
 
-    def render(self, frame, result, camera_resolution, fps=0.0, gestures=None):
+    def render(self, frame, result, camera_resolution, fps=0.0, gestures=None, pending_alerts=None, dark=False):
         output = frame.copy()
         gestures = gestures or []
+        now = time.monotonic()
+        self.arm_segments = {key: value for key, value in self.arm_segments.items()
+                             if now - value[0] <= .35}
 
         # Red boxes identify people whose hands reached SOS Candidate or above.
         gesture_by_person = {
@@ -89,10 +94,16 @@ class Dashboard:
             points = person["keypoints"]
             if len(points) >= 17:
                 for start, end in ARM_CONNECTIONS:
+                    segment_key = (track_id, start, end)
                     if min(points[start][2], points[end][2]) >= .55:
                         first = tuple(map(int, points[start][:2]))
                         second = tuple(map(int, points[end][:2]))
                         cv2.line(output, first, second, color, 2, cv2.LINE_AA)
+                        if track_id is not None:
+                            self.arm_segments[segment_key] = (now, first, second)
+                    elif track_id is not None and segment_key in self.arm_segments:
+                        _, first, second = self.arm_segments[segment_key]
+                        cv2.line(output, first, second, (145, 145, 145), 1, cv2.LINE_AA)
 
         for gesture_index, gesture in enumerate(gestures):
             who = f"PERSON {gesture['person_id']}" if gesture.get("person_id") is not None else "UNASSIGNED"
@@ -103,19 +114,19 @@ class Dashboard:
                 output, status_text, (25, status_y),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.58, status_color, 2, cv2.LINE_AA,
             )
-            if gesture["new_alert"]:
-                cv2.rectangle(output, (0, 0), (output.shape[1], 14), (0, 0, 255), -1)
-                cv2.putText(
-                    output, "SOS ALERT - OPERATOR VERIFY", (25, 310),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.85, (0, 0, 255), 3, cv2.LINE_AA,
-                )
-
         height, width = output.shape[:2]
+        if pending_alerts:
+            person_id, timestamp = next(reversed(pending_alerts.items()))
+            tracked = any(person["track_id"] == person_id for person in result["people"])
+            location = "LIVE" if tracked else "LAST SEEN"
+            cv2.rectangle(output, (0, height-42), (width, height), (40, 24, 155), -1)
+            cv2.putText(output, f"SOS ({len(pending_alerts)}) ID {person_id} {timestamp} {location} | A: ACK ALL",
+                        (12, height-14), cv2.FONT_HERSHEY_SIMPLEX, .55, (255, 255, 255), 2, cv2.LINE_AA)
         hud_lines = [
             (f"FPS: {fps:.1f}", 40, (255, 255, 255)),
             (f"YOLO INFERENCE: {result['inference_ms']:.1f} ms", 78, (255, 255, 255)),
             (f"PEOPLE: {result['count']}", 116, (0, 255, 0)),
-            ("POSE: YOLO", 154, (255, 180, 0)),
+            ("CAHAYA RENDAH" if dark else "POSE: YOLO", 154, (0, 210, 255)),
             (f"CAMERA: {width}x{height}", 192, (255, 255, 255)),
             (f"GESTURE ENGINE: MULTI-LEVEL", 226, (0, 220, 255)),
         ]

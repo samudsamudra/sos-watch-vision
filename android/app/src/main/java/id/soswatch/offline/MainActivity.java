@@ -27,6 +27,9 @@ public final class MainActivity extends ComponentActivity {
     private PreviewView preview;
     private Overlay overlay;
     private TextView status;
+    private TextView incidents;
+    private final Map<Integer, String> pending = new LinkedHashMap<>();
+    private final Set<Integer> activeAlerts = new HashSet<>();
     private int nextId = 1;
 
     @Override public void onCreate(Bundle state) {
@@ -54,6 +57,19 @@ public final class MainActivity extends ComponentActivity {
         camera.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
         screen.addView(status);
         screen.addView(camera, new LinearLayout.LayoutParams(-1, 0, 1));
+        incidents = new TextView(this);
+        incidents.setTextColor(Color.WHITE);
+        incidents.setBackgroundColor(0xff8e2430);
+        incidents.setPadding(18, 12, 18, 12);
+        incidents.setVisibility(View.GONE);
+        Button reviewed = new Button(this);
+        reviewed.setText("Tandai semua sudah diperiksa");
+        reviewed.setOnClickListener(view -> {
+            pending.clear();
+            incidents.setVisibility(View.GONE);
+        });
+        screen.addView(incidents);
+        screen.addView(reviewed);
         screen.addView(open);
         setContentView(screen);
     }
@@ -108,6 +124,16 @@ public final class MainActivity extends ComponentActivity {
             int[] pixels = new int[area];
             float[] channels = new float[area * 3];
             input.getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE);
+            double brightness = 0;
+            int samples = 0;
+            for (int y = (int) padY+8; y < padY+height; y += 16) {
+                for (int x = (int) padX+8; x < padX+width; x += 16) {
+                    int pixel = pixels[y*SIZE+x];
+                    brightness += .2126*Color.red(pixel)+.7152*Color.green(pixel)+.0722*Color.blue(pixel);
+                    samples++;
+                }
+            }
+            boolean dark = samples > 0 && brightness / samples < 45;
             for (int index = 0; index < area; index++) {
                 channels[index] = Color.red(pixels[index]) / 255f;
                 channels[area + index] = Color.green(pixels[index]) / 255f;
@@ -148,8 +174,24 @@ public final class MainActivity extends ComponentActivity {
                     overlay.people = detections;
                     overlay.aspect = width / height;
                     overlay.invalidate();
-                    status.setText(detections.stream().anyMatch(person -> person.level == 4)
-                            ? "SOS ALERT · OPERATOR VERIFIKASI" : "YOLO Pose · " + detections.size() + " orang");
+                    Set<Integer> current = new HashSet<>();
+                    Set<Integer> visible = new HashSet<>();
+                    for (Person person : detections) {
+                        visible.add(person.id);
+                        if (person.level != 4) continue;
+                        current.add(person.id);
+                        if (!activeAlerts.contains(person.id)) {
+                            pending.putIfAbsent(person.id, java.text.DateFormat.getTimeInstance().format(new Date()));
+                        }
+                    }
+                    activeAlerts.clear();
+                    activeAlerts.addAll(current);
+                    incidents.setVisibility(pending.isEmpty() ? View.GONE : View.VISIBLE);
+                    StringBuilder message = new StringBuilder("SOS · Perlu diperiksa");
+                    pending.forEach((id, time) -> message.append("\nID ").append(id).append(" · ").append(time)
+                            .append(visible.contains(id) ? " · terpantau" : " · terakhir terdeteksi"));
+                    incidents.setText(message);
+                    status.setText("YOLO Pose · " + detections.size() + " orang" + (dark ? " · CAHAYA RENDAH" : ""));
                 });
             }
         } catch (Exception error) {
@@ -230,13 +272,15 @@ public final class MainActivity extends ComponentActivity {
             int base = joint(shoulder), mid = joint(elbow), end = joint(wrist);
             double length = Math.hypot(row[base]-row[mid], row[base+1]-row[mid+1])
                     + Math.hypot(row[mid]-row[end], row[mid+1]-row[end+1]);
-            if (row[base+2]<.55 || row[mid+2]<.55 || row[end+2]<.55 ||
-                    length<=0 || row[end+1]>=row[base+1]-.05*length) {
+            if (row[base+2]<.55 || row[mid+2]<.55 || row[end+2]<.55) {
+                return last != 0 && now-last<=350 ? level(now) : 0;
+            }
+            if (length<=0 || row[end+1]>=row[base+1]-.05*length) {
                 last = 0;
                 return 0;
             }
             float position = (float) ((row[end]-row[base])/length);
-            if (now-last>600 || now-turn>1500) {
+            if (last==0 || now-last>350 || now-turn>2500) {
                 anchor=position; direction=reversals=0; turn=now;
             }
             last=now;
@@ -248,6 +292,10 @@ public final class MainActivity extends ComponentActivity {
                 }
                 anchor=position;
             }
+            return level(now);
+        }
+
+        private int level(long now) {
             while (!cycles.isEmpty() && now-cycles.peek()>10000) cycles.remove();
             if (cycles.size()>=5) return 4;
             if (cycles.size()>=3) return 3;
